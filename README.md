@@ -48,6 +48,7 @@ See the [wiki](https://github.com/gollum/gollum/wiki) for extensive documentatio
   - [Running with Rack](#running-with-rack)
   - [Running with an Authentication Server](#running-with-an-authentication-server)
   - [Running as a Service](#running-as-a-service)
+  - [Running on Weeny.Cloud](#running-on-weenycloud)
 - [Environment](#environment)
 - [Configuration](#configuration)
   - [Command-Line Options](#command-line-options)
@@ -141,6 +142,10 @@ Gollum can also be run alongside a CAS (Central Authentication Service) SSO (sin
 ### Running as a Service
 
 Gollum can also be run as a service. More on that [over here](https://github.com/gollum/gollum/wiki/Gollum-as-a-service).
+
+### Running on Weeny.Cloud
+
+Gollum can also be run on [Weeny.Cloud](https://weeny.cloud/deploy/gollum) as a read-only wiki backed by Git.
 
 ## Environment
 
