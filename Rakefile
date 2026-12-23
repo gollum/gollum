@@ -93,6 +93,7 @@ namespace :test do
   Rake::TestTask.new('capybara') do |test|
     test.libs << 'lib' << 'test' << '.'
     test.pattern = 'test/integration/**/test_*.rb'
+    test.ruby_opts << '-rminitest/autorun'
     test.verbose = true
     test.warning = false
   end
@@ -103,6 +104,7 @@ Rake::TestTask.new(:test) do |test|
   test.test_files = FileList.new('test/**/test_*.rb') do |fl|
     fl.exclude('test/integration/**/test_*.rb')
   end
+  test.ruby_opts << '-rminitest/autorun'
   test.verbose = true
   test.warning = false
 end
