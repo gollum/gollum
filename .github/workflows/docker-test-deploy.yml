@@ -101,7 +101,7 @@ jobs:
 
       - name: Run Capybara tests against a Dockerized Gollum instance
         run: |
-          export GOLLUM_CAPYBARA_URL="http://0.0.0.0:4567"
+          export GOLLUM_CAPYBARA_URL="http://localhost:4567"
           export RUNNER_TRACKING_ID=""
           export WIKI_ROOT="/tmp/lotr.git"
 
