@@ -512,7 +512,7 @@ module Precious
           commit = wikip.wiki.repo.commit(@versions.first)
           parent = commit.parent
           if parent.nil?
-            redirect to("#{@file}/#{@commit.id}")
+            redirect to("#{@file}/#{commit.id}")
           else
             @versions.push(parent.id)
           end
