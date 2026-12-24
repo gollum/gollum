@@ -3,6 +3,23 @@ require_relative 'helper'
 require 'selenium-webdriver'
 require 'capybara/dsl'
 
+require "capybara/selenium/driver"
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+module ChromeResetFix
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError
+    raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    origin = Capybara.current_session.server&.base_url
+    super(cmd, params.merge(origin: origin)) if origin
+  end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetFix)
+
 Selenium::WebDriver::Chrome.path = ENV['CHROME_PATH'] if ENV['CHROME_PATH']
 
 CAPYBARA_DRIVER =
