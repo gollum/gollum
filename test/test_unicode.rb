@@ -20,6 +20,11 @@ context "Unicode Support" do
     assert_equal '%ED%95%9C%EA%B8%80', encodeURIComponent(c)
     assert_equal '%ED%95%9C%EA%B8%80', CGI::escape(c)
   end
+
+  test "uri encode characters outside the basic multilingual plane" do
+    assert_equal '%F0%9F%98%80', encodeURIComponent('😀')
+    assert_equal 'a%F0%9D%84%9Eb', encodeURIComponent('a𝄞b')
+  end
 end
 
 context "Frontend Unicode support" do
