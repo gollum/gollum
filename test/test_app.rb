@@ -1082,6 +1082,13 @@ context 'Frontend with base path' do
     assert_equal '/wiki/gollum/history/Bilbo-Baggins.md', last_request.fullpath
   end
 
+  test 'compare view with the initial commit redirects to that version of the page' do
+    get '/wiki/gollum/compare/Bilbo-Baggins.md?versions[]=5bc1aaec6149e854078f1d0f8b71933bbc6c2e43'
+    follow_redirect!
+    assert last_response.ok?
+    assert_equal '/wiki/Bilbo-Baggins.md/5bc1aaec6149e854078f1d0f8b71933bbc6c2e43', last_request.fullpath
+  end
+
   test 'upload a file with mode page from the edit page (drag and drop)' do
     temp_upload_file = Tempfile.new(['upload', '.file']) << "abc\r"
     temp_upload_file.close
