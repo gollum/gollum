@@ -306,6 +306,14 @@ context "Frontend" do
     assert last_response.ok?
   end
 
+  test "creates page in a directory whose name contains plus signs" do
+    post "/gollum/create", :content => 'abc', :page => 'Notes', :path => 'C++',
+         :format             => 'markdown', :message => 'foo'
+
+    assert_equal "http://example.org/C%2B%2B/Notes.md", last_response.headers['Location']
+    refute_nil @wiki.page('C++/Notes')
+  end
+
   test "edit redirects to create on non-existant page" do
     name = "E"
     get "/gollum/edit/#{name}"
