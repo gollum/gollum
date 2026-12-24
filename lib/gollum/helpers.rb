@@ -21,7 +21,7 @@ module Precious
     end
 
     def sanitize_empty_params(param)
-      [nil, ''].include?(param) ? nil : CGI.unescape(param)
+      [nil, ''].include?(param) ? nil : param
     end
 
     def strip_page_name(name)
