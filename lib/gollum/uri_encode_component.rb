@@ -104,16 +104,21 @@ module URI
       x = (cc >> 12) & 0xF;
       y = (cc >> 6) & 63;
       z = cc & 63;
-      octets = Array.new(3);
+      octets = Array.new(4);
       if (cc <= 0x007F)
         octets[0] = cc;
       elsif (cc <= 0x07FF)
         octets[0] = y + 192;
         octets[1] = z + 128;
-      else
+      elsif (cc <= 0xFFFF)
         octets[0] = x + 224;
         octets[1] = y + 128;
         octets[2] = z + 128;
+      else
+        octets[0] = (cc >> 18) + 240;
+        octets[1] = ((cc >> 12) & 63) + 128;
+        octets[2] = y + 128;
+        octets[3] = z + 128;
       end
       return URIEncodeOctets(octets, result, index);
     end
