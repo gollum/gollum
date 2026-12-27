@@ -1,4 +1,5 @@
 require 'rss'
+require 'erb'
 
 class RSSView
   include Precious::Views::AppHelpers
@@ -36,18 +37,18 @@ class RSSView
 
   def feed_item_commit_body(change)
     body = change.message.lines[1..-1].join
-    body = body.split(/\n{2}/).map { |paragraph| "<p>#{paragraph}</p>" }.join
-    body.gsub!(/\n/, ' ')
-    body
+    body.split(/\n{2,}/).map { |paragraph|
+      "<p>#{paragraph.encode(xml: :text).tr("\n", ' ')}</p>"
+    }.join
   end
 
   def feed_item_description(change)
     ERB.new(<<~HTML_PARTIAL)
       <%= feed_item_commit_body(change) %>
-      Committed by: <a href="mailto:<%= change.author.email %>">
-        <%= change.author.name %>
+      Committed by: <a href="mailto:<%= ERB::Util.h change.author.email %>">
+        <%= ERB::Util.h change.author.name %>
       </a><br />
-      Commit ID: <%= change.id[0..6] %><br /><br />
+      Commit ID: <%= ERB::Util.h change.id[0..6] %><br /><br />
       <%= feed_item_files(change) %>
     HTML_PARTIAL
       .result(binding)
@@ -66,7 +67,7 @@ class RSSView
         <% file_list.each do |change_files| %>
           <% change_files.each do |file| %>
             <% file_href = "%s%s/%s" % [@url, page_route(file), change.id] %>
-            <li><a href="<%= file_href %>"><%= file %></a></li>
+            <li><a href="<%= ERB::Util.h file_href %>"><%= ERB::Util.h file %></a></li>
           <% end %>
         <% end %>
       </ul>
