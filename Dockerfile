@@ -1,4 +1,4 @@
-FROM ruby:3.3-alpine AS builder
+FROM ruby:4.0-alpine AS builder
 
 RUN apk add --update \
             --no-cache \
@@ -31,7 +31,7 @@ WORKDIR /app
 COPY . /app
 RUN bundle exec rake install
 
-FROM ruby:3.3-alpine
+FROM ruby:4.0-alpine
 
 ARG UID=1000
 ARG GID=1000
