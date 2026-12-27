@@ -20,7 +20,7 @@ class RSSView
       maker.channel.description = "Latest Changes in #{@wiki_title}"
       maker.channel.link = latest_changes_url
       maker.channel.title = "#{@wiki_title} Latest Changes"
-      maker.channel.updated = @changes.first.authored_date
+      maker.channel.updated = @changes.first&.authored_date || Time.now
 
       @changes.each do |change|
         maker.items.new_item do |item|
@@ -28,6 +28,8 @@ class RSSView
           item.link = latest_changes_url
           item.title = feed_item_title(change)
           item.updated = change.authored_date
+          item.guid.content = change.id
+          item.guid.isPermaLink = false
         end
       end
     end.to_s
@@ -76,7 +78,7 @@ class RSSView
   end
 
   def feed_item_title(change)
-    change.message.lines.first.strip
+    change.message.lines.first.to_s.strip
   end
 
   def latest_changes_url
