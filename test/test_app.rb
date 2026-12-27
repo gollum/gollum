@@ -756,6 +756,19 @@ context "Frontend" do
     assert_match /This page will be deleted in the next commit :\(/, last_response.body
   end
 
+  test "create keeps plus and percent characters in path" do
+    {
+      'C++'    => '/C%2B%2B/Plus%20Test.md',
+      '100%25' => '/100%2525/Plus%20Test.md'
+    }.each do |dir, expected_path|
+      post "/gollum/create", :content => 'abc', :page => 'Plus Test',
+        :path => dir, :format => 'markdown', :message => 'def'
+
+      assert last_response.redirect?, last_response.body
+      assert_equal expected_path, URI.parse(last_response.location).path
+    end
+  end
+
   def app
     Precious::App
   end
