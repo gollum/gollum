@@ -1,9 +1,24 @@
-# 6.1.0
+# 6.1.1
+
+## Security
+
+* Escape data in Overview view
+* Escape data in RSS view
 
 ## Fixes & Improvements
-* Fixed a typo in the deprecation message for `--mathjax` (@DavidForster)
-* Update Mermaid to 11.4
-* Add wiki permission check to docker run script
-* Fix comparing a page against the initial commit (@@basil-k-aji-dev)
-* Fix don't unescape parameters twice (@basil-k-aji-dev)
 
+* Update Mermaid to 11.12.1
+* Update KaTeX to 0.19.1
+* Send an `X-Robots-Tag: noindex` header for all pages in the `/gollum` namespace (@dometto)
+* Fix comparing a page against the initial commit (@basil-k-aji-dev)
+* Fix don't unescape parameters twice (@basil-k-aji-dev)
+* Add support for Ruby 4.0
+* RSS feed minor improvements
+
+## Development
+
+* Docker: improve the check for write permissions on the mounted `/wiki` volume (@bartkamphorst)
+* Docker: preserve quoting of command-line arguments passed to `gollum` (@dometto)
+* Docker: update the base image to Ruby 4.0 (@dometto)
+* Fix generation of `gollum.war`, now built with Java 21, and publish its SHA256 digest with releases (@dometto)
+* Fix Sass deprecation warnings and update `sassc-embedded` (なつき)

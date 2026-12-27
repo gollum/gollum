@@ -3,7 +3,7 @@ Gem::Specification.new do |s|
   s.required_ruby_version = '>= 2.6'
 
   s.name              = 'gollum'
-  s.version           = '6.1.0'
+  s.version           = '6.1.1'
   s.license           = 'MIT'
 
   s.summary     = 'A simple, Git-powered wiki.'
@@ -47,7 +47,7 @@ Gem::Specification.new do |s|
   s.add_development_dependency 'terser', '~> 1.1'
 
   # = MANIFEST =
-  s.files = Dir['lib/gollum/public/assets/**/*'] + %w[
+  s.files = %w[
     CONTRIBUTING.md
     Dockerfile
     Gemfile
@@ -73,6 +73,43 @@ Gem::Specification.new do |s|
     lib/gollum/helpers.rb
     lib/gollum/locales/cn.yml
     lib/gollum/locales/en.yml
+    lib/gollum/public/assets/.sprockets-manifest-6c4a0bc907c3e25cb7e69c0faf6e71d2.json
+    lib/gollum/public/assets/app-443c1f90ac61aec39dcc9d38a99a1944676bd4d676e422aacab84ea2f32d2112.js
+    lib/gollum/public/assets/app-443c1f90ac61aec39dcc9d38a99a1944676bd4d676e422aacab84ea2f32d2112.js.gz
+    lib/gollum/public/assets/app-55cc87b46145819baa935fa1a0d3b79c0134e554e5890e61a33888b6ea3d2ac5.css
+    lib/gollum/public/assets/app-55cc87b46145819baa935fa1a0d3b79c0134e554e5890e61a33888b6ea3d2ac5.css.gz
+    lib/gollum/public/assets/criticmarkup-7b66f7a53b854bc9e4168be5b4725ca38e2bc6e9c41d5c050a9f60d9a94cb405.css
+    lib/gollum/public/assets/criticmarkup-7b66f7a53b854bc9e4168be5b4725ca38e2bc6e9c41d5c050a9f60d9a94cb405.css.gz
+    lib/gollum/public/assets/editor-02568e5a8f3d1e5451b5823e70f233bd49c1be3f388d5e1eb90c620022efded9.js
+    lib/gollum/public/assets/editor-02568e5a8f3d1e5451b5823e70f233bd49c1be3f388d5e1eb90c620022efded9.js.gz
+    lib/gollum/public/assets/gollum.katex-1a5793177df595b1f364a2343f4f7fdf28e1c7acce5bd598e4f4389c3d24c47f.js
+    lib/gollum/public/assets/gollum.katex-1a5793177df595b1f364a2343f4f7fdf28e1c7acce5bd598e4f4389c3d24c47f.js.gz
+    lib/gollum/public/assets/gollum.mermaid-9580faad0c08205efc0ee08377467bcd6b7222f66150b877f86ec1687348dd23.js
+    lib/gollum/public/assets/gollum.mermaid-9580faad0c08205efc0ee08377467bcd6b7222f66150b877f86ec1687348dd23.js.gz
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_AMS-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Caligraphic-Bold.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Caligraphic-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Fraktur-Bold.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Fraktur-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Main-Bold.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Main-BoldItalic.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Main-Italic.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Main-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Math-BoldItalic.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Math-Italic.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_SansSerif-Bold.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_SansSerif-Italic.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_SansSerif-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Script-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Size1-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Size2-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Size3-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Size4-Regular.woff2
+    lib/gollum/public/assets/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2
+    lib/gollum/public/assets/katex/dist/katex-98dddda9df775225943cf68e581b54de30efbcbe51ba77aa6399e1d69531a255.css
+    lib/gollum/public/assets/katex/dist/katex-98dddda9df775225943cf68e581b54de30efbcbe51ba77aa6399e1d69531a255.css.gz
+    lib/gollum/public/assets/print-512498c368be0d3fb1ba105dfa84289ae48380ec9fcbef948bd4e23b0b095bfb.css
+    lib/gollum/public/assets/print-512498c368be0d3fb1ba105dfa84289ae48380ec9fcbef948bd4e23b0b095bfb.css.gz
     lib/gollum/public/gollum/javascript/HOWTO_UPDATE_MATHJAX.md
     lib/gollum/public/gollum/javascript/MathJax/a11y/assistive-mml.js
     lib/gollum/public/gollum/javascript/MathJax/a11y/complexity.js
@@ -215,7 +252,7 @@ Gem::Specification.new do |s|
     lib/gollum/public/gollum/stylesheets/print.scss
     lib/gollum/public/gollum/stylesheets/spinner.scss
     lib/gollum/public/gollum/stylesheets/tables.scss
-    lib/gollum/public/gollum/stylesheets/template.scss.erb
+    lib/gollum/public/gollum/stylesheets/template.scss
     lib/gollum/public/gollum/stylesheets/wiki_content.scss
     lib/gollum/templates/commit.mustache
     lib/gollum/templates/compare.mustache
