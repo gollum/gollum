@@ -16,21 +16,17 @@ on:
       - 'contrib/**'
 
 jobs:
-  # Compile assets before docker build
+  # Compile and commit assets before the docker build (pushes to master only)
   precompile-assets:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Determining whether assets should be compiled..."
-      - name: Run precompile assets workflow
-        # skip on pull requests or on tag pushes, only compile assets when pushed to master
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
-        run: |
-          gh workflow run precompile-assets.yml --repo ${{ github.repository }}
-        env:
-          GH_TOKEN: ${{ github.token }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/precompile-assets.yaml
 
   build-test-deploy:
-    needs: precompile-assets # when this job runs, newly compiled assets will have been committed and pushed to the repo.
+    needs: precompile-assets
+    # run after success, or when precompiling was skipped (PRs and tags)
+    if: ${{ !cancelled() && (needs.precompile-assets.result == 'success' || needs.precompile-assets.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Install required system dependencies
@@ -39,6 +35,9 @@ jobs:
 
       - name: Check Out Repo
         uses: actions/checkout@v6
+        with:
+          # the assets commit if precompiling ran, otherwise the triggering commit
+          ref: ${{ needs.precompile-assets.outputs.sha || github.sha }}
 
       - name: Docker meta
         id: meta
@@ -72,8 +71,8 @@ jobs:
           ruby-version: 4.0
           bundler-cache: true
 
-      - name: Precompile assets for the image (PR only) 
-        if: github.event_name == 'pull_request' # on a push, the assets should have been precompiled already with the precompile-assets workflow.
+      - name: Precompile assets for the image (PRs and tags)
+        if: github.ref != 'refs/heads/master' # on master, the precompile-assets job has committed them
         run: |
           yarn install --frozen-lockfile
           bundle exec rake precompile
