@@ -25,8 +25,10 @@ module Precious
         }
       }
 
-      env.register_transformer 'text/sass', 'text/css', Sprockets::SasscProcessor.new(options)
-      env.register_transformer 'text/scss', 'text/css', Sprockets::ScsscProcessor.new(options)
+      if defined?(::SassC)
+        env.register_transformer 'text/sass', 'text/css', Sprockets::SasscProcessor.new(options)
+        env.register_transformer 'text/scss', 'text/css', Sprockets::ScsscProcessor.new(options)
+      end
 
       env.context_class.class_eval do
         def base_url
