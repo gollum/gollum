@@ -110,4 +110,18 @@ context "Precious::Views::Overview" do
     assert_equal @page.files_folders.last[:url], '/wiki/Mordor/Eye-Of-Sauron'
     assert_equal @page.files_folders.last[:file_path], 'Mordor/Eye-Of-Sauron'
   end
+
+  test "no html injection" do
+    @page.instance_variable_set("@path", "Mordor<script></script>/Eye-Of-Sauron/Saruman")
+    @page.instance_variable_set("@base_url", "")
+    expected = <<EOF.chomp
+<nav aria-label=\"Breadcrumb\"><ol><li class=\"breadcrumb-item\"><a href=\"/gollum/overview\">Home</a></li>
+<li class=\"breadcrumb-item\"><a href=\"/gollum/overview/Mordor&lt;script&gt;&lt;/\">Mordor&lt;script&gt;&lt;</a></li>
+<li class=\"breadcrumb-item\"><a href=\"/gollum/overview/Mordor&lt;script&gt;&lt;/script&gt;/\">script&gt;</a></li>
+<li class=\"breadcrumb-item\"><a href=\"/gollum/overview/Mordor&lt;script&gt;&lt;/script&gt;/Eye-Of-Sauron/\">Eye-Of-Sauron</a></li>
+<li class=\"breadcrumb-item\" aria-current=\"page\">Saruman</li>
+</ol></nav>
+EOF
+    assert_equal expected, @page.breadcrumb
+  end
 end
