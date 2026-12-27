@@ -2,7 +2,18 @@ require File.expand_path(File.join(File.dirname(__FILE__), "helper"))
 
 context 'Precious::Helpers' do
   include Precious::Helpers
-  
+
+  test 'returns nil for empty params' do
+    assert_nil sanitize_empty_params(nil)
+    assert_nil sanitize_empty_params('')
+  end
+
+  test 'does not unescape already decoded params' do
+    ['C++', 'a+b/c', '100%25', 'foo%20bar', 'foo%2Fbar'].each do |param|
+      assert_equal param, sanitize_empty_params(param)
+    end
+  end
+
   test 'remove trailing and leading slashes' do
     ['/wiki', '/wiki/', 'wiki/', '//wiki//'].each do |param|
       assert_equal 'wiki', remove_leading_and_trailing_slashes(param)
