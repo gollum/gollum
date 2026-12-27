@@ -32,6 +32,8 @@ ENV['APP_ENV'] = 'test'
 require 'gollum'
 require 'gollum/app'
 
+# Test repos still user 'master' as default branch name. Since this conflicts with most local environments, let's override this hard here for testing purposes.
+Gollum::Git.define_singleton_method(:global_default_branch) { 'master' }
 
 # Disable the metadata feature
 $METADATA = false
