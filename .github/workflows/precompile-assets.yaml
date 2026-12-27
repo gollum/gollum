@@ -1,12 +1,18 @@
 name: Precompile Assets
 on:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      sha:
+        description: Commit containing the up-to-date assets
+        value: ${{ jobs.precompile-assets.outputs.sha }}
 jobs:
   precompile-assets:
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: write
+    outputs:
+      sha: ${{ steps.result.outputs.sha }}
     steps:
       - name: Check out repository code
         uses: actions/checkout@v6
@@ -42,3 +48,6 @@ jobs:
           git add yarn.lock
           git commit -m 'Precompile assets'
           git push
+      - name: Output commit to build
+        id: result
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
