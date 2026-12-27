@@ -2,6 +2,8 @@
 
 ## Security
 
+Courtesy of 张延坤 (Yankun Zhang, @Zykis1024)
+
 * Escape data in Overview view
 * Escape data in RSS view
 
