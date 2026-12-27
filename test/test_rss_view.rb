@@ -98,4 +98,40 @@ context "Precious::Views::RSS" do
                                                                             feed
     assert_match /f0f0f0f0&quot;&gt;new&lt;\/a&gt;/,                        feed
   end
+
+test "does not allow HTML injection into the feed" do
+  require 'ostruct'
+  require 'nokogiri'
+
+  payload = '<script>alert(1)</script>'
+  change = OpenStruct.new(
+    id: 'f0f0f0f0',
+    message: "#{payload}\n\n#{payload}\n\n</p>#{payload}",
+    authored_date: Time.now,
+    author: OpenStruct.new(name: payload, email: '"onmouseover="alert(1)'),
+    stats: OpenStruct.new(
+      files: [{ old_file: '<img src=x>', new_file: '"><b>new' }]
+    )
+  )
+
+  xml = RSSView.new('', payload, 'https://example.com', [change]).render
+  refute_includes xml, '<script'
+
+  doc = Nokogiri::XML(xml) { |config| config.strict }
+  description = doc.at_xpath('//item/description').text
+  html = Nokogiri::HTML::DocumentFragment.parse(description)
+  elements = html.xpath('.//*')
+
+  # Only the tags produced by the view itself may appear
+  assert_empty elements.map(&:name).uniq - %w[p a br ul li]
+
+  # The only attribute allowed is href on links
+  elements.each do |element|
+    allowed = element.name == 'a' ? ['href'] : []
+    assert_empty element.attribute_nodes.map(&:name) - allowed
+  end
+
+  # The payload survives as visible text
+  assert_includes html.text, payload
+end
 end
