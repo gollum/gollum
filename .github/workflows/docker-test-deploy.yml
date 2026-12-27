@@ -115,13 +115,29 @@ jobs:
           #
           docker run \
             --detach \
+            --name gollum \
             --user $(id -u) \
-            --rm \
             --publish 4567:4567 \
             --platform linux/amd64 \
             --volume "$WIKI_ROOT":/wiki \
             ${{ steps.docker_build.outputs.imageid }} --math katex
+
+          # Wait up to 60s for the server to respond
+          for i in $(seq 1 60); do
+            curl -fs -o /dev/null "$GOLLUM_CAPYBARA_URL" && break
+            if [ "$(docker inspect -f '{{.State.Running}}' gollum)" != "true" ] || [ "$i" -eq 60 ]; then
+              echo "Gollum did not start"
+              docker logs gollum
+              exit 1
+            fi
+            sleep 1
+          done
+
           bundle exec rake test:capybara
+
+      - name: Show Gollum logs
+        if: failure()
+        run: docker logs gollum || true
 
       # Build and test have been succesful: we can now push images to ghcr and DockerHub
       - name: Login to GitHub Container Registry
