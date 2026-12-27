@@ -72,6 +72,13 @@ jobs:
           ruby-version: 4.0
           bundler-cache: true
 
+      - name: Precompile assets for the image (PR only) 
+        if: github.event_name == 'pull_request' # on a push, the assets should have been precompiled already with the precompile-assets workflow.
+        run: |
+          yarn install --frozen-lockfile
+          bundle exec rake precompile
+          git add -A lib/gollum/public/assets # `rake install` only tracks files in the index
+
       - name: Install Chromedriver
         uses: nanasess/setup-chromedriver@v2
       - run: |
