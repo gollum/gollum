@@ -28,6 +28,9 @@ jobs:
     # run after success, or when precompiling was skipped (PRs and tags)
     if: ${{ !cancelled() && (needs.precompile-assets.result == 'success' || needs.precompile-assets.result == 'skipped') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io with GITHUB_TOKEN
     steps:
       - name: Install required system dependencies
         run: |
@@ -38,6 +41,7 @@ jobs:
         with:
           # the assets commit if precompiling ran, otherwise the triggering commit
           ref: ${{ needs.precompile-assets.outputs.sha || github.sha }}
+          persist-credentials: false
 
       - name: Docker meta
         id: meta

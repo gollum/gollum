@@ -12,6 +12,9 @@ on:
       - '**.txt'
       - 'contrib/**'
 
+permissions:
+  contents: read
+
 jobs:
   jruby_build:
     name: JRuby (${{ matrix.ruby }})
@@ -23,6 +26,8 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -50,6 +55,8 @@ jobs:
           sudo apt-get install -y libyaml-dev
       - name: Check out repository code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -68,6 +75,8 @@ jobs:
           sudo apt-get install -y libyaml-dev
       - name: Check out repository code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Install Chromedriver
         uses: nanasess/setup-chromedriver@v2
       - run: |

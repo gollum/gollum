@@ -10,9 +10,13 @@ jobs:
   build:
     name: Create Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload gollum.war
     steps:
       - name: Check out repository code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
