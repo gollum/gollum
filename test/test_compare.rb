@@ -37,6 +37,38 @@ context "Precious::Views::Compare" do
     ], view.lines
   end
 
+  test 'line numbers after a missing newline at the end of the file' do
+    view = Precious::Views::Compare.new
+    diff = <<~DIFF
+      diff --git a/Home.md b/Home.md
+      index 49d288b..fb5ee37 100644
+      --- a/Home.md
+      +++ b/Home.md
+      @@ -3,3 +3,5 @@
+       Bread
+       Soup
+      -Cake
+      \\ No newline at end of file
+      +Cake
+      +Pizza
+      +Pasta
+      \\ No newline at end of file
+    DIFF
+    view.instance_variable_set(:@diff, diff)
+
+    assert_equal [
+      ['...', '...'],
+      ['3', '3'],
+      ['4', '4'],
+      ['5', ' '],
+      ['...', '...'],
+      [' ', '5'],
+      [' ', '6'],
+      [' ', '7'],
+      ['...', '...']
+    ], view.lines.map { |line| [line[:ldln], line[:rdln]] }
+  end
+
   test 'empty file addition diff' do
     view = Precious::Views::Compare.new
     diff = get_commit_diff '181c757cca395d4da18701d069a6b8123e88e040'

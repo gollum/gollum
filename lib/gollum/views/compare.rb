@@ -62,7 +62,8 @@ module Precious
       def left_diff_line_number(line)
         if git_line?(line)
           m, li                  = *line.match(/\-(\d+)/)
-          @left_diff_line_number = li.to_i
+          # "\ No newline at end of file" has no line number: keep counting
+          @left_diff_line_number = li.to_i if li
           @current_line_number   = @left_diff_line_number
           ret                    = '...'
         elsif line[0] == ?-
@@ -84,7 +85,7 @@ module Precious
       def right_diff_line_number(line)
         if git_line?(line)
           m, ri                   = *line.match(/\+(\d+)/)
-          @right_diff_line_number = ri.to_i
+          @right_diff_line_number = ri.to_i if ri
           @current_line_number    = @right_diff_line_number
           ret                     = '...'
         elsif line[0] == ?-
