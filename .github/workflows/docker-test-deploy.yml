@@ -87,7 +87,7 @@ jobs:
 
       - name: Build image
         id: docker_build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           builder: ${{ steps.buildx.outputs.name }}
           cache-from: type=local,src=/tmp/.buildx-cache
@@ -163,7 +163,7 @@ jobs:
 
       - name: Deploy image # will 'rebuild' the image, but nothing has changed for amd64
         if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./
           file: ./Dockerfile
