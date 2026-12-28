@@ -24,3 +24,4 @@ Courtesy of 张延坤 (Yankun Zhang, @Zykis1024)
 * Docker: update the base image to Ruby 4.0 (@dometto)
 * Fix generation of `gollum.war`, now built with Java 21, and publish its SHA256 digest with releases (@dometto)
 * Fix Sass deprecation warnings and update `sassc-embedded` (なつき)
+* CI: narrow the token each workflow job gets to the scopes it uses, and record the actions the workflows run in `.github/workflows/actions.lock`

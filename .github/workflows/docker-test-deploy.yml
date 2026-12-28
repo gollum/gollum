@@ -28,20 +28,24 @@ jobs:
     # run after success, or when precompiling was skipped (PRs and tags)
     if: ${{ !cancelled() && (needs.precompile-assets.result == 'success' || needs.precompile-assets.result == 'skipped') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io with GITHUB_TOKEN
     steps:
       - name: Install required system dependencies
         run: |
           sudo apt-get install -y libyaml-dev
 
       - name: Check Out Repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           # the assets commit if precompiling ran, otherwise the triggering commit
           ref: ${{ needs.precompile-assets.outputs.sha || github.sha }}
+          persist-credentials: false
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v5.10.0
         with:
           images: |
             gollumwiki/gollum
@@ -55,10 +59,10 @@ jobs:
 
       - name: Set up Docker Buildx
         id: buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v3.12.0
 
       - name: Cache Docker layers
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: /tmp/.buildx-cache
           key: ${{ runner.os }}-buildx-${{ github.sha }}
@@ -66,7 +70,7 @@ jobs:
             ${{ runner.os }}-buildx-
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: 4.0
           bundler-cache: true
@@ -87,7 +91,7 @@ jobs:
 
       - name: Build image
         id: docker_build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v6.19.2
         with:
           builder: ${{ steps.buildx.outputs.name }}
           cache-from: type=local,src=/tmp/.buildx-cache
@@ -148,7 +152,7 @@ jobs:
       # Build and test have been succesful: we can now push images to ghcr and DockerHub
       - name: Login to GitHub Container Registry
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -156,14 +160,14 @@ jobs:
 
       - name: Login to DockerHub
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v3.7.0
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
       - name: Deploy image # will 'rebuild' the image, but nothing has changed for amd64
         if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v6.19.2
         with:
           context: ./
           file: ./Dockerfile
