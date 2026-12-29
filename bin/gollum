@@ -5,20 +5,44 @@ $:.unshift File.join(File.dirname(__FILE__), *%w[.. lib])
 require 'optparse'
 require 'rubygems'
 require 'gollum'
+require 'gollum/yaml_config'
 require 'erb'
 require 'sprockets'
 
 exec         = {}
-options      = {
+# The defaults are overridden by the options in a YAML config file, and those
+# are overridden by the options on the command line.
+default_options      = {
   :port => 4567,
   :bind => '0.0.0.0',
 }
-wiki_options = {
+default_wiki_options = {
   :allow_uploads => false,
   :allow_editing => true
 }
+options      = {}
+wiki_options = {}
+config       = nil
+ruby_files   = []
 
 default_math_config = 'math.config.js'
+
+sanitize_base_path = lambda do |base_path|
+  # first trim a leading slash, if any
+  original  = base_path.sub(/^\/+/, '')
+  sanitized = ERB::Util.url_encode(original).gsub('%2F', '/')
+
+  # then let the user know if we changed the URL
+  unless original == sanitized
+    puts <<MSG
+Warning: your base-path has been sanitized:
+  - original: "#{original}"
+  - sanitized: "#{sanitized}"
+MSG
+  end
+
+  sanitized
+end
 
 opts = OptionParser.new do |opts|
   # define program name (although this defaults to the name of the file, just in case...)
@@ -57,8 +81,13 @@ opts = OptionParser.new do |opts|
       exit 1
     end
   end
-  opts.on('-c', '--config [FILE]', 'Specify path to the Gollum\'s configuration file.') do |file|
-    options[:config] = file
+  opts.on('-c', '--config [FILE]', 'Specify path to Gollum\'s YAML configuration file (.yml or .yaml).',
+    'Without a path, Gollum looks for \'<git-repo>/.gollum.yml\' and for \'config.rb\' in the current working directory.',
+    'Loading a Ruby file with this option is deprecated, use --load instead.') do |file|
+    config = file || :default
+  end
+  opts.on('-l', '--load FILE', 'Load a Ruby file, for example to define custom macros. Can be used more than once.') do |file|
+    ruby_files << file
   end
   opts.on('-r', '--ref [REF]', 'Specify the branch to serve. Default: \'master\'.') do |ref|
     wiki_options[:ref] = ref
@@ -71,26 +100,7 @@ opts = OptionParser.new do |opts|
   end
   opts.on('-b', '--base-path [PATH]', 'Specify the leading portion of all Gollum URLs (path info). Default: \'/\'.',
     'Example: setting this to \'/wiki\' will make the wiki accessible under \'http://localhost:4567/wiki/\'.') do |base_path|
-
-    # first trim a leading slash, if any
-    base_path.sub!(/^\/+/, '')
-
-    # make a backup of the option and sanitize it
-    base_path_original = base_path.dup
-    base_path = ERB::Util.url_encode(base_path)
-    base_path.gsub!('%2F', '/')
-
-    # then let the user know if we changed the URL
-    unless base_path_original == base_path
-      puts <<MSG
-Warning: your base-path has been sanitized:
-  - original: "#{base_path_original}"
-  - sanitized: "#{base_path}"
-MSG
-    end
-
-    # and finally, let others enjoy our hard work:
-    wiki_options[:base_path] = base_path unless base_path.empty?
+    wiki_options[:base_path] = sanitize_base_path.call(base_path)
   end
   opts.on('--page-file-dir [PATH]', 'Specify the subdirectory for all pages. Default: repository root.',
     'Example: setting this to \'pages\' will make Gollum serve only pages at \'<git-repo>/pages/*\'.') do |path|
@@ -112,7 +122,7 @@ MSG
     'If set to \'dir\', Gollum will store all uploads in the \'<git-repo>/uploads/\' directory.',
     'If set to \'page\', Gollum will store uploads per page in \'<git-repo>/uploads/[pagename]\'.') do |mode|
     wiki_options[:allow_uploads]    = true
-    wiki_options[:per_page_uploads] = true if mode == :page
+    wiki_options[:per_page_uploads] = mode == :page
   end
   opts.on('--math [RENDERER]', [:mathjax, :katex], 'Enable rendering of mathematical equations.',
     'Valid renderers: mathjax, katex. Default: katex.') do |mode|
@@ -205,7 +215,7 @@ end
 # Read command line options into `options` hash
 begin
   opts.parse!
-rescue OptionParser::InvalidOption => e
+rescue OptionParser::InvalidOption, OptionParser::MissingArgument => e
   puts "gollum: #{e.message}"
   puts 'gollum: try \'gollum --help\' for more information'
   exit 1
@@ -213,6 +223,47 @@ end
 
 # --gollum-path wins over ARGV[0]
 gollum_path = ARGV[0] || Dir.pwd
+
+config_files = case config
+when nil
+  []
+when :default
+  # Only look for Ruby code in the current working directory, never in a wiki
+  # that happens to be served from somewhere else.
+  found = [File.join(gollum_path, Gollum::YAMLConfig::DEFAULT_FILE), 'config.rb'].select { |file| File.file?(file) }
+  warn "gollum: no #{Gollum::YAMLConfig::DEFAULT_FILE} or config.rb file found." if found.empty?
+  found
+else
+  [config]
+end
+
+yaml_files, ruby_config_files = config_files.partition { |file| Gollum::YAMLConfig.yaml?(file) }
+
+unless ruby_config_files.empty?
+  warn '[DEPRECATION] Use of --config to load ruby config files is deprecated, use --load instead.'
+  ruby_files = ruby_config_files + ruby_files
+end
+
+yaml_files.each do |file|
+  begin
+    yaml_config = Gollum::YAMLConfig.new(file)
+  rescue Gollum::YAMLConfig::Error => e
+    warn "gollum: #{e.message}"
+    exit 1
+  end
+  yaml_config.warnings.each { |message| warn "gollum: #{message}" }
+
+  yaml_wiki_options = yaml_config.wiki_options
+  if yaml_wiki_options.key?(:base_path) && !wiki_options.key?(:base_path)
+    yaml_wiki_options[:base_path] = sanitize_base_path.call(yaml_wiki_options[:base_path])
+  end
+  default_options.merge!(yaml_config.server_options)
+  default_wiki_options.merge!(yaml_wiki_options)
+end
+
+options      = default_options.merge(options)
+wiki_options = default_wiki_options.merge(wiki_options)
+wiki_options.delete(:base_path) if wiki_options[:base_path].to_s.empty?
 
 if options[:irb]
   require 'irb'
@@ -279,11 +330,9 @@ else
   Precious::App.set(:gollum_path, gollum_path)
   Precious::App.set(:wiki_options, wiki_options)
 
-  if cfg = options[:config]
-    # If the path begins with a '/' it will be considered an absolute path,
-    # otherwise it will be relative to the CWD
-    cfg = File.join(Dir.getwd, cfg) unless cfg.slice(0) == File::SEPARATOR
-    require cfg
+  unless ruby_files.empty?
+    # Relative paths are relative to the CWD
+    ruby_files.each { |file| require File.expand_path(file) }
     # The options may have been updated. Reload them.
     wiki_options = Precious::App.wiki_options
   end

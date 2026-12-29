@@ -151,7 +151,7 @@ Gollum uses the environment variable `APP_ENV` primarily to control how the unde
 
 ## Configuration
 
-Gollum comes with the command line options listed below. Note that there are some additional 'minor' options to tweak Gollum's behaviour that do not have commandline options, but can be configured in [config.rb](#config-file).
+Gollum comes with the command line options listed below. Note that there are some additional 'minor' options to tweak Gollum's behaviour that do not have commandline options, but can be configured in a [config file](#config-file).
 
 ### Command-Line Options
 
@@ -159,7 +159,8 @@ Gollum comes with the command line options listed below. Note that there are som
 | ----------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--host`                | `[HOST]`            | Specify the hostname or IP address to listen on. Default: '0.0.0.0'. (Note: `0.0.0.0` allows remote access. For a personal Wiki, use `127.0.0.1`.)                   |
 | `--port`                | `[PORT]`            | Specify the port to bind Gollum with. Default: `4567`.                                                                                                                      |
-| `--config`              | `[FILE]`            | Specify path to Gollum's [configuration file](#config-file).                                                                                                             |
+| `--config`              | `[FILE]`            | Specify path to Gollum's [configuration file](#config-file) (`.yml` or `.yaml`). Without a path, Gollum looks for `.gollum.yml` in the root of the wiki, and for `config.rb` in the current working directory. |
+| `--load`                | `FILE`              | Load a [Ruby file](#ruby-files), for example to define custom macros. Can be used more than once.                                                                        |
 | `--ref`                 | `[REF]`             | Specify the git branch to serve. Default: `main` (or `master` if `main` is not found).                                                                                                    |
 | `--bare`                |                     | Tell Gollum that the git repository should be treated as bare.                                                                                                          |
 | `--adapter`             | `[ADAPTER]`         | Launch Gollum using a specific git adapter. Default: `rugged`. (See [Git Adapters](https://github.com/gollum/gollum/wiki/Git-adapters) for more info.)                 |
@@ -187,11 +188,35 @@ Gollum comes with the command line options listed below. Note that there are som
 
 ### Config File
 
-When the `--config` option is used, certain inner parts of Gollum can be customized. This is used throughout our wiki for certain user-level alterations, among which [customizing supported markups](https://github.com/gollum/gollum/wiki/Formats-and-extensions) will probably stand out.
+Options can be stored in a YAML file, which is loaded with `--config`:
 
-See [here](https://github.com/gollum/gollum/wiki/Sample-config.rb) for documentation about settings configurable in `config.rb`.
+```yaml
+# .gollum.yml
+port: 8080
+title: My Wiki
+allow_uploads: true
+per_page_uploads: true
+math: katex
+sidebar: left
+```
 
-All of the mentioned alterations and options work both for Gollum's config file (`config.rb`) and Rack's config file (`config.ru`).
+```bash
+gollum --config path/to/.gollum.yml
+```
+
+* Except for `host` and `port`, the options have the same names as the `wiki_options` that are documented [here](https://github.com/gollum/gollum/wiki/Sample-config.rb).
+* Options on the command line override the options in the YAML file.
+* You can commit `.gollum.yml` to your wiki. For that reason, options that could be used to run code or to inject code in the pages are ignored in YAML files: `adapter`, `css`, `filter_chain`, `js`, `load`, `math_config`, `static`, `static_assets_path` and `template_dir`. Set these on the command line, or in a Ruby file.
+
+#### Ruby Files
+
+When the `--load` option is used, certain inner parts of Gollum can be customized with Ruby code. This is used throughout our wiki for certain user-level alterations, among which [customizing supported markups](https://github.com/gollum/gollum/wiki/Formats-and-extensions) will probably stand out.
+
+See [here](https://github.com/gollum/gollum/wiki/Sample-config.rb) for documentation about settings configurable in a Ruby file.
+
+All of the mentioned alterations and options work both for Ruby files loaded with `--load` and for Rack's config file (`config.ru`).
+
+Loading a Ruby file with `--config` still works, but is deprecated.
 
 ## Contributing
 
