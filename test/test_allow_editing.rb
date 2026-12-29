@@ -54,6 +54,61 @@ context "Precious::Views::Editing" do
     assert_match /Changing this resource is not allowed/, last_response.body
   end
 
+  test "config files should not be accessible" do
+    commit_file('.gollum.yml', 'title: secret')
+    sha = commit_file('config.rb', '# secret')
+
+    ['.gollum.yml', 'config.rb'].each do |file|
+      ["/#{file}", "/#{file}?raw", "/#{file}/#{sha}", "/A/../#{file}", "/#{file.sub('.', '%2e')}", "/#{file.upcase}"].each do |url|
+        get url
+        assert_equal 403, last_response.status, url
+        assert_match /Accessing this resource is not allowed/, last_response.body
+        refute_match /secret/, last_response.body
+      end
+    end
+
+    get "/gollum/commit/#{sha}"
+    assert last_response.ok?
+    refute_match /secret/, last_response.body
+
+    get '/gollum/search?q=secret'
+    assert last_response.ok?
+    refute_match /config\.rb/, last_response.body
+  end
+
+  test "config files should not be editable" do
+    ['.redirects.gollum', '.gollum.yml', 'config.rb', 'custom.css', 'custom.js', 'math.config.js'].each do |file|
+      sha = commit_file(file, 'original')
+
+      ['edit', 'create'].each do |action|
+        get "/gollum/#{action}/#{file}"
+        assert_equal 403, last_response.status, "GET #{action} #{file}"
+      end
+      ["edit/#{file}", "create/#{file}", "delete/#{file}", "delete/A/../#{file}", "delete//#{file}",
+       "rename/#{file}", "revert/#{file}/#{sha}/#{sha}"].each do |action|
+        post "/gollum/#{action}"
+        assert_equal 403, last_response.status, "POST #{action}"
+        assert_match /Changing this resource is not allowed/, last_response.body
+      end
+
+      assert_equal 'original', Gollum::Wiki.new(@path).file(file).raw_data
+    end
+  end
+
+  test "custom.css is accessible, and files with the name of a config file in a subdirectory are not blocked" do
+    commit_file('docs/config.rb', '# example')
+
+    get '/custom.css'
+    assert last_response.ok?
+
+    get '/docs/config.rb'
+    assert_equal '# example', last_response.body
+
+    post '/gollum/delete/docs/config.rb'
+    assert last_response.ok?
+    assert_nil Gollum::Wiki.new(@path).file('docs/config.rb')
+  end
+
   test "frontend links for editing are not blocked" do
     get '/A'
 
@@ -101,6 +156,14 @@ context "Precious::Views::Editing" do
 
     refute last_response.body.include? "Edit Page"
     refute last_response.body.include? "Revert Changes"
+  end
+
+  # Returns the SHA of the commit.
+  def commit_file(path, contents)
+    committer = Gollum::Committer.new(@wiki, message: "Add #{path}")
+    committer.index.add(path, contents)
+    committer.after_commit { committer.update_working_dir(path) }
+    committer.commit
   end
 
   def app

@@ -207,6 +207,7 @@ gollum --config path/to/.gollum.yml
 * Except for `host` and `port`, the options have the same names as the `wiki_options` that are documented [here](https://github.com/gollum/gollum/wiki/Sample-config.rb).
 * Options on the command line override the options in the YAML file.
 * You can commit `.gollum.yml` to your wiki. For that reason, options that could be used to run code or to inject code in the pages are ignored in YAML files: `adapter`, `css`, `filter_chain`, `js`, `load`, `math_config`, `static`, `static_assets_path` and `template_dir`. Set these on the command line, or in a Ruby file.
+* `.gollum.yml` and `config.rb` can't be read or changed in the web interface when they are in the root of the wiki. You can also keep your config file outside of the wiki, and pass its path to `--config`.
 
 #### Ruby Files
 
