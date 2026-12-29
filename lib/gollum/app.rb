@@ -83,6 +83,8 @@ module Precious
     register Sinatra::Namespace
     include Precious::Helpers
 
+    OPTIONAL_GIT_SHA_REGEX = %r{(?:/[0-9a-f]{40})?}
+
     Encoding.default_external = "UTF-8"
 
     dir = File.dirname(File.expand_path(__FILE__))
@@ -156,6 +158,10 @@ module Precious
       forbid unless @allow_editing || request.request_method == 'GET'
     end
 
+    before %r{/(.+?)#{OPTIONAL_GIT_SHA_REGEX}} do |path|
+      forbid('Accessing this resource is not allowed.') if hidden_file?(path)
+    end
+
     get '/' do
       redirect clean_url(::File.join(@base_url, wiki_new.index_page))
     end
@@ -224,16 +230,12 @@ module Precious
         end
       end
 
-      get %r{/(edit|create)/(\.redirects.gollum|(custom|math\.config)\.(js|css))} do
-        forbid('Changing this resource is not allowed.')
+      before %r{/(?:edit|create|delete|rename)/(.+)} do |path|
+        forbid('Changing this resource is not allowed.') if read_only_file?(path)
       end
 
-      post %r{/(delete|rename|edit|create)/(\.redirects.gollum|(custom|math\.config)\.(js|css))} do
-        forbid('Changing this resource is not allowed.')
-      end
-
-      post %r{/revert/(\.redirects.gollum|(custom|math\.config\.)\.(js|css)/.*/.*)} do
-        forbid('Changing this resource is not allowed.')
+      before '/revert/*/:sha1/:sha2' do |path, _sha1, _sha2|
+        forbid('Changing this resource is not allowed.') if read_only_file?(path)
       end
 
       get '/edit/*' do
@@ -558,6 +560,7 @@ module Precious
           @max_count = 10
           wiki       = wiki_new
           @results, @search_terms = wiki.search(@query)
+          @results = @results.reject { |result| hidden_file?(result[:name]) }
         end
         mustache :search
       end
@@ -605,10 +608,6 @@ module Precious
       else
         halt 404
       end
-    end
-
-    get '/\.redirects\.gollum' do
-      forbid('Accessing this resource is not allowed.')
     end
 
     get '/*' do

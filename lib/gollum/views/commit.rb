@@ -3,6 +3,7 @@ require_relative 'compare.rb'
 module Precious
   module Views
     class Commit < Compare
+      include Precious::FileHelpers
 
       attr_reader :version
 
@@ -33,10 +34,11 @@ module Precious
           (?=^diff\ --git|\Z)   # scan until next diff or string
         }sxmu)
 
-        files.map do |diff|
+        files.filter_map do |diff|
           match = diff.match(%r{^diff --git (")?[ab]/(.+)(?(1)") (")?[ab]/(.+)(?(3)")})
           path = match[2]
           path = match[4] if path.nil?
+          next if hidden_file?(path)
 
           {
             path: path,
