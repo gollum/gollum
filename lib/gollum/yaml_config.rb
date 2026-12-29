@@ -1,5 +1,6 @@
 # ~*~ encoding: utf-8 ~*~
 require 'yaml'
+require 'gollum/settings'
 
 module Gollum
   # Reads Gollum options from a YAML file. The names of the options are the
@@ -7,52 +8,17 @@ module Gollum
   # addition of `host` and `port`.
   #
   # A YAML config file may be committed to the wiki that it configures. For that
-  # reason only the options listed in OPTIONS are ever read from it.
+  # reason the options listed in DISALLOWED_OPTIONS are never read from it.
   class YAMLConfig
     class Error < StandardError; end
 
     EXTENSIONS   = ['.yml', '.yaml']
     DEFAULT_FILE = '.gollum.yml'
 
-    # The options that are supported in a YAML file, and the values they accept:
-    # a type, or a list of the possible values.
-    OPTIONS = {
-      :host                        => :string,
-      :port                        => :integer,
-      :allow_editing               => :boolean,
-      :allow_uploads               => :boolean,
-      :base_path                   => :string,
-      :case_insensitive_tag_lookup => :boolean,
-      :critic_markup               => :boolean,
-      :default_keybinding          => ['default', 'vim', 'emacs'],
-      :display_metadata            => :boolean,
-      :emoji                       => :boolean,
-      :follow_renames              => :boolean,
-      :global_tag_lookup           => :boolean,
-      :h1_title                    => :boolean,
-      :hyphened_tag_lookup         => :boolean,
-      :index_page                  => :string,
-      :math                        => [:mathjax, :katex],
-      :mermaid                     => :boolean,
-      :metadata                    => :mapping,
-      :page_file_dir               => :string,
-      :pagination_count            => :integer,
-      :per_page_uploads            => :boolean,
-      :redirects_enabled           => :boolean,
-      :ref                         => :string,
-      :repo_is_bare                => :boolean,
-      :show_local_time             => :boolean,
-      :sidebar                     => [:left, :right],
-      :template_page               => :boolean,
-      :title                       => :string,
-      :universal_toc               => :boolean,
-      :user_icons                  => ['gravatar', 'identicon', 'none']
-    }
-
     # Options that can be used to run code on the server, or to inject code in
-    # the pages of the wiki.
-    UNSAFE_OPTIONS = [:adapter, :css, :filter_chain, :js, :load, :math_config,
-                      :static, :static_assets_path, :template_dir]
+    # the pages of the wiki. All other settings can be set in a YAML file.
+    DISALLOWED_OPTIONS = [:adapter, :css, :filter_chain, :js, :load, :math_config,
+                          :static, :static_assets_path, :template_dir]
 
     TYPES = {
       :boolean => ['a boolean', [TrueClass, FalseClass]],
@@ -96,10 +62,10 @@ module Gollum
     def parse
       read.each_with_object({}) do |(key, value), values|
         name = key.to_s.to_sym
-        if OPTIONS.key?(name)
-          values[name] = validate(name, value)
-        elsif UNSAFE_OPTIONS.include?(name)
+        if DISALLOWED_OPTIONS.include?(name)
           @warnings << "#{@path}: ignoring '#{name}', this option can't be set in a YAML file for security reasons."
+        elsif Settings::ALL.key?(name)
+          values[name] = validate(name, value)
         else
           @warnings << "#{@path}: ignoring unknown option '#{name}'."
         end
@@ -115,7 +81,7 @@ module Gollum
     end
 
     def validate(name, value)
-      accepted = OPTIONS[name]
+      accepted = Settings.type(name)
       if accepted.is_a?(Array)
         match = accepted.find { |candidate| candidate.to_s == value }
         raise Error, "#{@path}: '#{name}' should be one of: #{accepted.join(', ')}." if match.nil?

@@ -5,6 +5,7 @@ $:.unshift File.join(File.dirname(__FILE__), *%w[.. lib])
 require 'optparse'
 require 'rubygems'
 require 'gollum'
+require 'gollum/settings'
 require 'gollum/yaml_config'
 require 'erb'
 require 'sprockets'
@@ -20,7 +21,11 @@ default_wiki_options = {
   :allow_uploads => false,
   :allow_editing => true
 }
+# Options for running Gollum: the address and port of the server, and whether to
+# launch the console.
 options      = {}
+# Options for the wiki itself. These are passed to the web interface
+# (Precious::App) and to Gollum::Wiki.
 wiki_options = {}
 config       = nil
 ruby_files   = []
@@ -42,6 +47,11 @@ MSG
   end
 
   sanitized
+end
+
+# For the settings that are used exactly as they are given on the command line.
+wiki_switch = lambda do |opts, name|
+  opts.on(*Gollum::Settings.switch(name)) { |value| wiki_options[name] = value }
 end
 
 opts = OptionParser.new do |opts|
@@ -69,10 +79,10 @@ opts = OptionParser.new do |opts|
   opts.separator ''
   opts.separator '  Major:'
 
-  opts.on('-h', '--host [HOST]', 'Specify the hostname or IP address to listen on. Default: \'0.0.0.0\'.') do |host|
+  opts.on(*Gollum::Settings.switch(:host)) do |host|
     options[:bind] = host
   end
-  opts.on('-p', '--port [PORT]', 'Specify the port to bind Gollum with. Default: \'4567\'.') do |port|
+  opts.on(*Gollum::Settings.switch(:port)) do |port|
     begin
       # don't use 'port.to_i' here... it doesn't raise errors which might result in a nice confusion later on
       options[:port] = Integer(port)
@@ -86,46 +96,20 @@ opts = OptionParser.new do |opts|
     'Loading a Ruby file with this option is deprecated, use --load instead.') do |file|
     config = file || :default
   end
-  opts.on('-l', '--load FILE', 'Load a Ruby file, for example to define custom macros. Can be used more than once.') do |file|
+  opts.on(*Gollum::Settings.switch(:load)) do |file|
     ruby_files << file
   end
-  opts.on('-r', '--ref [REF]', 'Specify the branch to serve. Default: \'master\'.') do |ref|
-    wiki_options[:ref] = ref
-  end
-  opts.on("--bare", "Declare '<git-repo>' to be bare.") do
-    wiki_options[:repo_is_bare] = true
-  end
-  opts.on('-a', '--adapter [ADAPTER]', 'Launch Gollum using a specific git adapter. Default: \'rugged\'.') do |adapter|
+  opts.on(*Gollum::Settings.switch(:adapter)) do |adapter|
     Gollum::GIT_ADAPTER = adapter
   end
-  opts.on('-b', '--base-path [PATH]', 'Specify the leading portion of all Gollum URLs (path info). Default: \'/\'.',
-    'Example: setting this to \'/wiki\' will make the wiki accessible under \'http://localhost:4567/wiki/\'.') do |base_path|
+  opts.on(*Gollum::Settings.switch(:base_path)) do |base_path|
     wiki_options[:base_path] = sanitize_base_path.call(base_path)
   end
-  opts.on('--page-file-dir [PATH]', 'Specify the subdirectory for all pages. Default: repository root.',
-    'Example: setting this to \'pages\' will make Gollum serve only pages at \'<git-repo>/pages/*\'.') do |path|
-    wiki_options[:page_file_dir] = path
-  end
-  opts.on('--assets [PATH]', 'Set the path to look for stylesheets and javascript. Only used if environment is production/staging. Default: ./public/assets') do |path|
-    wiki_options[:static_assets_path] = path
-  end
-  opts.on('--css', 'Inject custom CSS into each page. The \'<wiki-root>/custom.css\' file is used (must be committed).') do
-    wiki_options[:css] = true
-  end
-  opts.on('--js', 'Inject custom JavaScript into each page. The \'<wiki-root>/custom.js\' file is used (must be committed).') do
-    wiki_options[:js] = true
-  end
-  opts.on('--no-edit', 'Disable the feature of editing pages.')  do
-    wiki_options[:allow_editing] = false
-  end
-  opts.on('--allow-uploads [MODE]', [:dir, :page], 'Enable file uploads.',
-    'If set to \'dir\', Gollum will store all uploads in the \'<git-repo>/uploads/\' directory.',
-    'If set to \'page\', Gollum will store uploads per page in \'<git-repo>/uploads/[pagename]\'.') do |mode|
+  opts.on(*Gollum::Settings.switch(:allow_uploads)) do |mode|
     wiki_options[:allow_uploads]    = true
     wiki_options[:per_page_uploads] = mode == :page
   end
-  opts.on('--math [RENDERER]', [:mathjax, :katex], 'Enable rendering of mathematical equations.',
-    'Valid renderers: mathjax, katex. Default: katex.') do |mode|
+  opts.on(*Gollum::Settings.switch(:math)) do |mode|
     wiki_options[:math] = mode.nil? ? :katex : mode.to_sym
     wiki_options[:math_config] = default_math_config
     puts "To set a custom configuration for #{wiki_options[:math]} please add it to \'#{default_math_config}\' and commit it to the repo."
@@ -136,31 +120,24 @@ opts = OptionParser.new do |opts|
     wiki_options[:math] = :mathjax
     wiki_options[:math_config] = default_math_config
   end
-  opts.on('--critic-markup', 'Enable support for annotations using CriticMarkup.') do
-    wiki_options[:critic_markup] = true
-  end
   opts.on('--irb', 'Launch Gollum in \'console mode\', with a predefined API.') do
     options[:irb] = true
   end
 
+  wiki_switch.call(opts, :ref)
+  wiki_switch.call(opts, :repo_is_bare)
+  wiki_switch.call(opts, :page_file_dir)
+  wiki_switch.call(opts, :static_assets_path)
+  wiki_switch.call(opts, :css)
+  wiki_switch.call(opts, :js)
+  wiki_switch.call(opts, :allow_editing)
+  wiki_switch.call(opts, :critic_markup)
+
   opts.separator ''
   opts.separator '  Minor:'
 
-  opts.on('--h1-title', 'Use the first \'<h1>\' as page title.') do
-    wiki_options[:h1_title] = true
-  end
-  opts.on('--no-display-metadata', 'Do not render metadata tables in pages.') do
-    wiki_options[:display_metadata] = false
-  end
-  opts.on('--user-icons [MODE]', [:gravatar, :identicon], 'Use specific user-icons for history view.',
-    'Can be set to \'gravatar\' or \'identicon\'. Default: standard avatar.') do |mode|
+  opts.on(*Gollum::Settings.switch(:user_icons)) do |mode|
     wiki_options[:user_icons] = mode.to_s
-  end
-  opts.on('--template-dir [PATH]', 'Specify custom mustache template directory. Only overrides templates that exist in this directory.') do |path|
-    wiki_options[:template_dir] = path
-  end
-  opts.on('--template-page', 'Use _Template.{ext} as a template for new pages.') do
-    wiki_options[:template_page] = true
   end
   opts.on('--lenient-tag-lookup', 'Internal links resolve case-insensitively, will treat spaces as hyphens, and will match the first page found with a certain filename, anywhere in the repository. Provides compatibility with Gollum 4.x.') do
     puts 'DEPRECATION WARNING: --lenient-tag-lookup. This switch will be removed in the future. You will still be able to set the option via config.rb.'
@@ -168,9 +145,13 @@ opts = OptionParser.new do |opts|
     wiki_options[:global_tag_lookup] = true
     wiki_options[:hyphened_tag_lookup] = true
   end
-  opts.on('--emoji', 'Parse and interpret emoji tags (e.g. :heart:) except when the leading colon is backslashed (e.g. \\:heart:).') do
-    wiki_options[:emoji] = true
-  end
+
+  wiki_switch.call(opts, :h1_title)
+  wiki_switch.call(opts, :display_metadata)
+  wiki_switch.call(opts, :template_dir)
+  wiki_switch.call(opts, :template_page)
+  wiki_switch.call(opts, :emoji)
+
   opts.separator ''
   opts.separator '  Common:'
 
@@ -207,7 +188,7 @@ opts = OptionParser.new do |opts|
   opts.separator ''
   opts.separator '  Development:'
 
-  opts.on('--development-assets', 'For development purposes only. Use local instead of packaged assets.') do
+  opts.on(*Gollum::Settings.switch(:static)) do
     wiki_options[:static] = false
   end
 end

@@ -59,7 +59,7 @@ context 'YAML config file' do
   end
 
   test 'ignores unsafe options' do
-    unsafe = Gollum::YAMLConfig::UNSAFE_OPTIONS
+    unsafe = Gollum::YAMLConfig::DISALLOWED_OPTIONS
     config = load_config(unsafe.map { |name| "#{name}: true\n" }.join + "emoji: true\n")
 
     assert_equal({ :emoji => true }, config.wiki_options)
@@ -140,6 +140,32 @@ context 'Config files on the command line' do
     assert_equal true, options[:allow_uploads]
     assert_equal false, options[:per_page_uploads]
     refute_match(/DEPRECATION/, @stderr)
+  end
+
+  test 'settings on the command line' do
+    options = gollum('--host', 'localhost', '--port', '8080', '--ref', 'docs', '--bare', '--page-file-dir', 'pages',
+      '--css', '--js', '--no-edit', '--critic-markup', '--h1-title', '--no-display-metadata', '--template-page',
+      '--emoji', '--user-icons', 'gravatar', '--math', 'mathjax', @wiki)
+
+    assert_equal({
+      :bind             => 'localhost',
+      :port             => 8080,
+      :ref              => 'docs',
+      :repo_is_bare     => true,
+      :page_file_dir    => 'pages',
+      :css              => true,
+      :js               => true,
+      :allow_editing    => false,
+      :allow_uploads    => false,
+      :critic_markup    => true,
+      :h1_title         => true,
+      :display_metadata => false,
+      :template_page    => true,
+      :emoji            => true,
+      :user_icons       => 'gravatar',
+      :math             => 'mathjax',
+      :math_config      => 'math.config.js'
+    }, options)
   end
 
   test '--config without a path loads .gollum.yml from the wiki and config.rb from the current directory' do
