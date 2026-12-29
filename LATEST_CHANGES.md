@@ -16,6 +16,7 @@ Courtesy of 张延坤 (Yankun Zhang, @Zykis1024)
 * Fix don't unescape parameters twice (@basil-k-aji-dev)
 * Add support for Ruby 4.0
 * RSS feed minor improvements
+* Fix names of files with non-ASCII characters in the commit view
 
 ## Development
 
