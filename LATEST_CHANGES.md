@@ -1,3 +1,9 @@
+# Unreleased
+
+## Fixes & Improvements
+
+* Fix line numbers in the compare and commit views for pages without a newline at the end (@Claniel)
+
 # 6.1.1
 
 ## Security
