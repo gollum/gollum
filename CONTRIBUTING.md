@@ -2,6 +2,10 @@
 
 Thanks for your interest in the gollum project!
 
+## LLM Contribution Code of Conduct
+
+Please read our [LLM Contribution Policy](LLM_POLICY.md).
+
 ## Submitting an Issue
 
 Please note that the issue tracker is meant for:
