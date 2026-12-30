@@ -292,10 +292,10 @@ commander@^15.0.0:
   resolved "https://registry.yarnpkg.com/commander/-/commander-15.1.0.tgz#397e6a353fda8e9d4e1eb9e3c0c28644cfd69406"
   integrity sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==
 
-katex@^0.19.1:
-  version "0.19.1"
-  resolved "https://registry.yarnpkg.com/katex/-/katex-0.19.1.tgz#ba2685811cdbffc54dfb7d55bd440c6cc6bb8795"
-  integrity sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==
+katex@^0.19.4:
+  version "0.19.4"
+  resolved "https://registry.yarnpkg.com/katex/-/katex-0.19.4.tgz#6e0b2a9c4bc086eeefcc07fb73a00dc3f0a34ddb"
+  integrity sha512-A6BFAST8DIJsneMOcyX59AYfUi7CMul1Mr37YVBLGtXNaSvhY0LBLZPffzlrLtWz2eAtV2DYrR6RkK1rvq2aXw==
   dependencies:
     commander "^15.0.0"
 
