@@ -47,6 +47,15 @@ context "Frontend Unicode support" do
     assert_equal 'def', page.version.message
   end
 
+  test "commit view shows the names of files with non-ASCII characters" do
+    @wiki.write_page('Příliš "한글"', :markdown, 'text', { :message => 'def' })
+
+    get "/gollum/commit/#{@wiki.repo.head.commit.id}"
+
+    assert last_response.ok?
+    assert_includes utf8(last_response.body), '<code>Příliš &quot;한글&quot;.md</code>'
+  end
+
   test "heavy use 1" do
     post "/gollum/create", :content => '한글 text', :page => "PG",
          :format             => 'markdown', :message => 'def'
