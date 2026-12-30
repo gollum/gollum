@@ -192,6 +192,8 @@ This is necessary whenever changes have been made to the assets in
 ensure the changes are also present in the [released](#releasing-the-gem)
 version of the gem.
 
+**Note**: the `rake release` task will automatically precompile assets. Manual precompilation should only be necessary when debugging.
+
 Steps:
 
 1. `git rm -r lib/gollum/public/assets`
