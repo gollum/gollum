@@ -79,5 +79,8 @@ jobs:
         with:
           ruby-version: '4.0'
           bundler-cache: true
+      - name: Precompile assets
+        run: |
+          bundle exec rake precompile
       - name: Run tests
         run: bundle exec rake test:capybara
