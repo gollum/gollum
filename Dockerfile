@@ -13,12 +13,11 @@ RUN apk add --update \
 COPY Gemfile* /tmp/
 COPY gollum.gemspec* /tmp/
 WORKDIR /tmp
-RUN bundle config set without 'development' && \
-    bundle config set without 'test' && \
+RUN bundle config set without 'development test' && \
     bundle config set --local force_ruby_platform true && \
     bundle install
 
-RUN gem install \
+RUN gem install --no-document \
     asciidoctor \
     creole \
     wikicloth \
@@ -29,7 +28,13 @@ RUN gem install \
 
 WORKDIR /app
 COPY . /app
-RUN bundle exec rake install
+RUN rake install
+
+RUN rm -rf /usr/local/bundle/cache \
+           /usr/local/bundle/gems/rugged-*/vendor \
+    && find /usr/local/bundle -type f \
+         \( -name '*.o' -o -name '*.a' -o -name 'mkmf.log' -o -name 'gem_make.out' \) -delete \
+    && find /usr/local/bundle -type f -name '*.so' -exec strip --strip-unneeded {} +
 
 FROM ruby:4.0-alpine
 
@@ -47,6 +52,7 @@ RUN apk add --update \
             openssh \
             shadow \
     && rm -rf /var/cache/apk/* \
+
     && groupmod -g $GID www-data \
     && adduser -u $UID -S www-data -G www-data \
     && git config --file /home/www-data/.gitconfig --add safe.directory /wiki \

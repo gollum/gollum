@@ -22,7 +22,7 @@ jobs:
           - jruby-9.4
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -49,7 +49,7 @@ jobs:
         run: |
           sudo apt-get install -y libyaml-dev
       - name: Check out repository code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -67,7 +67,7 @@ jobs:
         run: |
           sudo apt-get install -y libyaml-dev
       - name: Check out repository code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install Chromedriver
         uses: nanasess/setup-chromedriver@v2
       - run: |
@@ -79,5 +79,8 @@ jobs:
         with:
           ruby-version: '4.0'
           bundler-cache: true
+      - name: Precompile assets
+        run: |
+          bundle exec rake precompile
       - name: Run tests
         run: bundle exec rake test:capybara

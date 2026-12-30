@@ -9,35 +9,22 @@ on:
       - '**.md'
       - '**.txt'
       - 'contrib/**'
-  pull_request:
-    paths-ignore:
-      - '**.md'
-      - '**.txt'
-      - 'contrib/**'
+
+permissions:
+  contents: write
+  packages: write
 
 jobs:
-  # Compile and commit assets before the docker build (pushes to master only)
-  precompile-assets:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/precompile-assets.yaml
-
   build-test-deploy:
-    needs: precompile-assets
-    # run after success, or when precompiling was skipped (PRs and tags)
-    if: ${{ !cancelled() && (needs.precompile-assets.result == 'success' || needs.precompile-assets.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Install required system dependencies
         run: |
+          sudo apt-get update
           sudo apt-get install -y libyaml-dev
 
       - name: Check Out Repo
-        uses: actions/checkout@v6
-        with:
-          # the assets commit if precompiling ran, otherwise the triggering commit
-          ref: ${{ needs.precompile-assets.outputs.sha || github.sha }}
+        uses: actions/checkout@v7
 
       - name: Docker meta
         id: meta
@@ -51,19 +38,10 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=sha
 
       - name: Set up Docker Buildx
         id: buildx
         uses: docker/setup-buildx-action@v3
-
-      - name: Cache Docker layers
-        uses: actions/cache@v6
-        with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -71,10 +49,15 @@ jobs:
           ruby-version: 4.0
           bundler-cache: true
 
-      - name: Precompile assets for the image (PRs and tags)
-        if: github.ref != 'refs/heads/master' # on master, the precompile-assets job has committed them
+      - name: Hash assets
+        if: github.ref == 'refs/heads/master' # not on tag pushes
+        id: hash-before
         run: |
-          yarn install --frozen-lockfile
+          echo "Hash assets before compilation:" ${{ hashFiles('lib/gollum/public/assets/**/*') }}
+          echo "hash=${{ hashFiles('lib/gollum/public/assets/**/*', '!lib/gollum/public/assets/.sprockets-manifest-*.json', '!lib/gollum/public/assets/**/*.gz') }}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Precompile assets for the image
+        run: |
           bundle exec rake precompile
           git add -A lib/gollum/public/assets # `rake install` only tracks files in the index
 
@@ -90,8 +73,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           builder: ${{ steps.buildx.outputs.name }}
-          cache-from: type=local,src=/tmp/.buildx-cache
-          cache-to: type=local,dest=/tmp/.buildx-cache
+          cache-from: type=gha,scope=gollum-amd64
+          cache-to: type=gha,mode=max,scope=gollum-amd64
           context: ./
           file: ./Dockerfile
           labels: ${{ steps.meta.outputs.labels }}
@@ -145,9 +128,25 @@ jobs:
         if: failure()
         run: docker logs gollum || true
 
+      - name: Hash assets
+        id: hash-after
+        if: github.ref == 'refs/heads/master' # not on tag pushes
+        run: |
+          echo "Hash assets after compilation:" ${{ hashFiles('lib/gollum/public/assets/**/*') }}
+          echo "hash=${{ hashFiles('lib/gollum/public/assets/**/*', '!lib/gollum/public/assets/.sprockets-manifest-*.json', '!lib/gollum/public/assets/**/*.gz') }}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Commit and push changed precompiled assets to the repo # not on tag pushes
+        if: github.ref == 'refs/heads/master' && steps.hash-before.outputs.hash != steps.hash-after.outputs.hash
+        run: |
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git config user.name github-actions[bot]
+          git add -A lib/gollum/public/assets
+          git add yarn.lock
+          git commit -m 'Precompile assets'
+          git push
+
       # Build and test have been succesful: we can now push images to ghcr and DockerHub
       - name: Login to GitHub Container Registry
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -155,15 +154,13 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Login to DockerHub
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
       - name: Deploy image # will 'rebuild' the image, but nothing has changed for amd64
-        if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@v6
         with:
           context: ./
           file: ./Dockerfile
@@ -171,5 +168,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=local,src=/tmp/.buildx-cache
+          cache-from: type=gha,scope=gollum-amd64
           platforms: linux/amd64, linux/arm64 # now also build for arm
