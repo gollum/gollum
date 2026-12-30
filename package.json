@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@primer/css": "^20.8.0",
-    "ace-builds": "^1.33",
+    "ace-builds": "^1.45",
     "katex": "^0.19.4",
     "mermaid": "^13.0.0",
     "mousetrap": "^1.6.5"
