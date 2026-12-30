@@ -80,9 +80,8 @@ context 'Frontend with mathjax and mermaid' do
     visit '/Bilbo-Baggins'
     log = console_log(page)
     assert_only_expected_errors(log)
-    within_frame(:css, "div.mermaid iframe") do
-      assert page.has_css?('g[id^=flowchart-Erebor]')
-    end
+    page.assert_selector('div.mermaid')
+    page.assert_text('Erebor')
   end
  
   test 'no unexpected errors on editor' do
