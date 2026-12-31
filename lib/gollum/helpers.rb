@@ -6,14 +6,36 @@ module Precious
     # Files in the root of the wiki that can't be read or changed in the web interface.
     HIDDEN_FILES    = ['.redirects.gollum', '.gollum.yml', 'config.rb']
     # Files in the root of the wiki that can be read, but not changed.
-    READ_ONLY_FILES = HIDDEN_FILES + ['custom.css', 'custom.js', 'math.config.css', 'math.config.js']
+    READ_ONLY_FILES = ['custom.css', 'custom.js', 'math.config.css', 'math.config.js']
+
+    # Finds out where a file on disk is located in the wiki.
+    #
+    # file          - The String path to the file.
+    # wiki_path     - The String path to the wiki.
+    # page_file_dir - The String directory in the wiki that contains the pages, if any.
+    #
+    # Returns an Array with the path from the root of the wiki, and the path from the
+    # page_file_dir if the file is in there. Empty if the file is not in the wiki.
+    def self.paths_in_wiki(file, wiki_path, page_file_dir = nil)
+      root = ::File.realpath(wiki_path)
+      # A file in the wiki can be a symlink to a file elsewhere, and the other way around.
+      locations = [::File.join(::File.realpath(::File.dirname(file)), ::File.basename(file)), ::File.realpath(file)]
+      paths = locations.uniq.filter_map { |location| location.delete_prefix("#{root}/") if location.start_with?("#{root}/") }
+
+      page_file_dir = Pathname.new("/#{page_file_dir}").cleanpath.to_s.delete_prefix('/')
+      unless page_file_dir.empty?
+        paths += paths.filter_map { |path| path.delete_prefix("#{page_file_dir}/") if path.start_with?("#{page_file_dir}/") }
+      end
+      paths
+    end
 
     def hidden_file?(path)
-      HIDDEN_FILES.include?(path_from_root(path))
+      path = path_from_root(path)
+      HIDDEN_FILES.include?(path) || Precious::App.loaded_files.any? { |file| path_from_root(file) == path }
     end
 
     def read_only_file?(path)
-      READ_ONLY_FILES.include?(path_from_root(path))
+      hidden_file?(path) || READ_ONLY_FILES.include?(path_from_root(path))
     end
 
     private

@@ -215,6 +215,8 @@ When the `--load` option is used, certain inner parts of Gollum can be customize
 
 See [here](https://github.com/gollum/gollum/wiki/Sample-config.rb) for documentation about settings configurable in a Ruby file.
 
+Ruby files that are loaded from the wiki itself can't be opened or changed in the web interface, and Gollum prints a warning about them on startup. It is recommended to not commit them, unless you absolutely trust everyone with access to your wiki.
+
 All of the mentioned alterations and options work both for Ruby files loaded with `--load` and for Rack's config file (`config.ru`).
 
 Loading a Ruby file with `--config` still works, but is deprecated.
