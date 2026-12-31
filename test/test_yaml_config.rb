@@ -100,6 +100,7 @@ context 'Config files on the command line' do
     require 'gollum/app'
     def (Precious::App).run!(options)
       puts 'OPTIONS=' + JSON.generate(options.merge(wiki_options))
+      puts 'LOADED_FILES=' + JSON.generate(loaded_files)
     end
     load ARGV.shift
   RUBY
@@ -119,6 +120,7 @@ context 'Config files on the command line' do
       RbConfig.ruby, '-I', File.join(root, 'lib'), '-e', RUN_GOLLUM, File.join(root, 'bin', 'gollum'), *args,
       :chdir => @cwd
     )
+    @loaded_files = JSON.parse(@stdout[/^LOADED_FILES=(.*)$/, 1] || '[]')
     json = @stdout[/^OPTIONS=(.*)$/, 1]
     json && JSON.parse(json, :symbolize_names => true)
   end
@@ -189,6 +191,24 @@ context 'Config files on the command line' do
 
     assert_equal [true, true, true], options.values_at(:h1_title, :one, :two)
     refute_match(/DEPRECATION/, @stderr)
+  end
+
+  test 'blocks and warns about Ruby files that are loaded from the wiki' do
+    FileUtils.mkdir_p(File.join(@wiki, 'docs'))
+    ['one.rb', 'docs/two.rb', 'old.rb'].each { |file| File.write(File.join(@wiki, file), '') }
+    File.write(File.join(@cwd, 'outside.rb'), '')
+    File.symlink(File.join(@cwd, 'outside.rb'), File.join(@wiki, 'link.rb'))
+    File.symlink(@wiki, File.join(@cwd, 'wiki'))
+
+    gollum('--load', 'wiki/one', '--load', File.join(@wiki, 'docs/two.rb'), '--load', 'wiki/link.rb',
+      '--config', 'wiki/old.rb', '--page-file-dir', 'docs', @wiki)
+    assert_equal ['docs/two.rb', 'link.rb', 'old.rb', 'one.rb', 'two.rb'], @loaded_files.sort
+    assert_match(/loaded from your wiki: .*old\.rb, .*one\.rb, .*two\.rb, .*link\.rb$/, @stderr)
+    assert_match(/Place them in \.gitignore/, @stderr)
+
+    gollum('--load', 'outside.rb', @wiki)
+    assert_equal [], @loaded_files
+    refute_match(/loaded from your wiki/, @stderr)
   end
 
   test 'stops when the YAML file is invalid' do

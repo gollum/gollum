@@ -313,9 +313,26 @@ else
 
   unless ruby_files.empty?
     # Relative paths are relative to the CWD
-    ruby_files.each { |file| require File.expand_path(file) }
+    ruby_files = ruby_files.map { |file| File.expand_path(file) }
+    ruby_files.each { |file| require file }
     # The options may have been updated. Reload them.
     wiki_options = Precious::App.wiki_options
+
+    # The extension is optional for `require`.
+    ruby_files = ruby_files.map { |file| File.extname(file) == '.rb' ? file : "#{file}.rb" }.select { |file| File.file?(file) }
+    files_in_wiki = ruby_files.to_h do |file|
+      [file, Precious::FileHelpers.paths_in_wiki(file, Precious::App.gollum_path, wiki_options[:page_file_dir])]
+    end.reject { |_, paths| paths.empty? }
+
+    unless files_in_wiki.empty?
+      Precious::App.set(:loaded_files, files_in_wiki.values.flatten)
+      warn <<~WARNING
+        gollum: these Ruby files are loaded from your wiki: #{files_in_wiki.keys.join(', ')}
+        Gollum will block access to these files in the web interface, but it is nevertheless recommended
+        to not commit them to the repository, unless you absolutely trust everyone with access to your wiki.
+        Place them in .gitignore if they are not already.
+      WARNING
+    end
   end
 
   base_path = wiki_options[:base_path]

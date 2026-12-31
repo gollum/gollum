@@ -104,6 +104,10 @@ module Precious
         :views     => "#{dir}/views"
     }
 
+    # Paths in the wiki of the Ruby files that were loaded on startup. Like the
+    # other config files, they can't be read or changed in the web interface.
+    set :loaded_files, []
+
     # Sinatra error handling
     configure :development, :staging, :gollum_development do
       enable :show_exceptions, :dump_errors

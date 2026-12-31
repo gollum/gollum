@@ -13,6 +13,7 @@ context "Precious::Views::Editing" do
 
   teardown do
     Precious::App.set(:wiki_options, {allow_editing: true, allow_uploads: true})
+    Precious::App.set(:loaded_files, [])
     FileUtils.rm_rf(@path)
   end
 
@@ -93,6 +94,33 @@ context "Precious::Views::Editing" do
 
       assert_equal 'original', Gollum::Wiki.new(@path).file(file).raw_data
     end
+  end
+
+  test "Ruby files that were loaded from the wiki should not be accessible or editable" do
+    sha = commit_file('lib/Macros.rb', '# secret')
+    get '/lib/Macros.rb'
+    assert last_response.ok?
+
+    Precious::App.set(:loaded_files, ['lib/Macros.rb'])
+    ['/lib/Macros.rb', "/lib/Macros.rb/#{sha}", '/A/../lib//macros.rb'].each do |url|
+      get url
+      assert_equal 403, last_response.status, url
+    end
+    ['edit/lib/Macros.rb', 'delete/lib/Macros.rb', 'rename/lib/Macros.rb', "revert/lib/Macros.rb/#{sha}/#{sha}"].each do |action|
+      post "/gollum/#{action}"
+      assert_equal 403, last_response.status, "POST #{action}"
+    end
+
+    get "/gollum/commit/#{sha}"
+    assert last_response.ok?
+    refute_match /secret/, last_response.body
+
+    get '/gollum/search?q=secret'
+    assert last_response.ok?
+    refute_match /Macros\.rb/, last_response.body
+
+    get '/Macros.rb'
+    refute_equal 403, last_response.status
   end
 
   test "custom.css is accessible, and files with the name of a config file in a subdirectory are not blocked" do
