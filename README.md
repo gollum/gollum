@@ -2,7 +2,6 @@
 
 [![Gem Version](https://badge.fury.io/rb/gollum.svg)](http://badge.fury.io/rb/gollum)
 [![Build Status](https://github.com/gollum/gollum/actions/workflows/test.yaml/badge.svg)](https://github.com/gollum/gollum/actions/workflows/test.yaml)
-[![Open Source Helpers](https://www.codetriage.com/gollum/gollum/badges/users.svg)](https://www.codetriage.com/gollum/gollum)
 [![Cutting Edge Dependency Status](https://cuttingedge.onrender.com/github/gollum/gollum/svg 'Cutting Edge Dependency Status')](https://cuttingedge.onrender.com/github/gollum/gollum/info)
 [![Docker Pulls](https://img.shields.io/docker/pulls/gollumwiki/gollum)](https://hub.docker.com/r/gollumwiki/gollum)
 [![License](https://img.shields.io/github/license/gollum/gollum)](https://github.com/gollum/gollum/blob/master/LICENSE)

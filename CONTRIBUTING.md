@@ -2,6 +2,10 @@
 
 Thanks for your interest in the gollum project!
 
+## LLM Contribution Code of Conduct
+
+Please read our [LLM Contribution Policy](LLM_POLICY.md).
+
 ## Submitting an Issue
 
 Please note that the issue tracker is meant for:
@@ -24,10 +28,6 @@ Security vulnerabilities can be reported directly to the maintainers using these
 * [@dometto](https://keys.openpgp.org/vks/v1/by-fingerprint/16E08F9EF05BAA7E16165C4750D1BBE8362E93F1)
 
 Lastly, please **consider helping out** by opening a Pull Request!
-
-## Triaging Issues [![Open Source Helpers](https://www.codetriage.com/gollum/gollum/badges/users.svg)](https://www.codetriage.com/gollum/gollum)
-
-You can triage issues which may include reproducing bug reports or asking for vital information, such as version numbers or reproduction instructions. If you would like to start triaging issues, one easy way to get started is to [subscribe to gollum on CodeTriage](https://www.codetriage.com/gollum/gollum).
 
 ## Set up your development environment
 
@@ -191,6 +191,8 @@ This is necessary whenever changes have been made to the assets in
 `lib/gollum/public/gollum/javascript` (mostly SASS, CSS, and JS files), to
 ensure the changes are also present in the [released](#releasing-the-gem)
 version of the gem.
+
+**Note**: the `rake release` task will automatically precompile assets. Manual precompilation should only be necessary when debugging.
 
 Steps:
 
