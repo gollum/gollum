@@ -3,6 +3,7 @@
     "@primer/css": "^20.8.0",
     "ace-builds": "^1.33",
     "clipboard": "^2.0.11",
+    "date.js": "^0.3.3",
     "katex": "^0.19.4",
     "mermaid": "^13.0.0",
     "mousetrap": "^1.6.5"
