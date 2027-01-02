@@ -37,7 +37,7 @@ function injectOcticons(){
 // Get path for named route, prefixing baseUrl if necessary
 // Uses the route definitions in /lib/gollum/views/helpers.rb.
 // For example, routePath('delete') is equivalent to 'delete_path' in the mustache templates.
-var gollumRoutes = $.parseJSON('<%= routes_to_json %>')
+var gollumRoutes = JSON.parse('<%= routes_to_json %>')
 function routePath(name){
   path = gollumRoutes[name]
   return prefixBaseUrl(path);
@@ -254,7 +254,7 @@ function enable_code_blocks() {
 // ua
 $(document).ready(function() {
   // for deleting the current page
-  $('#delete-link').click( function(e) {
+  $('#delete-link').on('click', function(e) {
     var ok = confirm($(this).data('confirm'));
     if ( ok ) {
       $.post(routePath('delete') + '/' + pageFullPath,
@@ -268,7 +268,7 @@ $(document).ready(function() {
     e.preventDefault();
   } );
   // for deleting files and pages from the overview
-  $('.delete-file').click( function(e) {
+  $('.delete-file').on('click', function(e) {
     var ok = confirm($(this).data('confirm'));
     if ( ok ) {
       var element = $(this);
@@ -300,7 +300,7 @@ $(document).ready(function() {
   if ($('.minibutton-upload-page').length) {
     new ClipboardJS('#ClipboardJSlink');
     $('.minibutton-upload-page').parent().removeClass('jaws');
-    $('.minibutton-upload-page').click(function(e) {
+    $('.minibutton-upload-page').on('click', function(e) {
       e.preventDefault();
 
       $.GollumDialog.init({
@@ -339,7 +339,7 @@ $(document).ready(function() {
           });
         }
       });
-      $('#gollum-dialog-action-ok').attr('disabled', true);
+      $('#gollum-dialog-action-ok').prop('disabled', true);
       $('input:file').on('change', function() {
         if ($(this).val()) {
           filename = $('input[type=file]').val().split('\\').pop();
@@ -347,7 +347,7 @@ $(document).ready(function() {
           clipboard_button = '<button class="btn btn-sm mb-2" id="ClipboardJSlink" data-clipboard-text="' + upload_path + '"><%=rocticon('paste')%></button>'
           news = 'Your uploaded file will be accessible at<br>' + clipboard_button + '&nbsp;' + upload_path;
           $(".context").html(news);
-          $('#gollum-dialog-action-ok').attr('disabled', false);
+          $('#gollum-dialog-action-ok').prop('disabled', false);
 
         };
       });
@@ -356,7 +356,7 @@ $(document).ready(function() {
 
   if ($('.minibutton-rename-page').length) {
     $('.minibutton-rename-page').parent().removeClass('jaws');
-    $('.minibutton-rename-page').click(function(e) {
+    $('.minibutton-rename-page').on('click', function(e) {
       e.preventDefault();
 
       var path = decodeURI(pagePath());
@@ -392,7 +392,7 @@ $(document).ready(function() {
           var rename_form = $("form[name=rename]");
           rename_form.children("input[name=rename]").val(name_parts.join('/'));
           rename_form.children("input[name=message]").val(msg);
-          rename_form.submit();
+          rename_form.trigger('submit');
         }
       });
     });
@@ -400,7 +400,7 @@ $(document).ready(function() {
 
   if ($('.minibutton-new-page').length) {
     $('.minibutton-new-page').parent().removeClass('jaws');
-    $('.minibutton-new-page').click(function(e) {
+    $('.minibutton-new-page').on('click', function(e) {
       e.preventDefault();
       var path = pagePath();
       if( path === undefined && $('#file-browser').length != 0 ){
@@ -445,7 +445,7 @@ $(document).ready(function() {
 
   if ($('#wiki-wrapper').hasClass('history')) {
     $('#wiki-history td.checkbox input').each(function() {
-      $(this).click(function() {
+      $(this).on('click', function() {
         nodeSelector.checkNode($(this));
       });
       if ( $(this).is(':checked') ) {
@@ -454,30 +454,30 @@ $(document).ready(function() {
     });
 
     if ($('.history button.action-compare-revision').length) {
-      $('.history button.action-compare-revision').click(function() {
-        $("#selection-form").submit();
+      $('.history button.action-compare-revision').on('click', function() {
+        $("#selection-form").trigger('submit');
       });
     }
   }
 
   if ($('#searchbar a#search-submit').length) {
     $.GollumPlaceholder.add($('#searchbar #search-query'));
-    $('#searchbar a#search-submit').click(function(e) {
+    $('#searchbar a#search-submit').on('click', function(e) {
       e.preventDefault();
       $('#searchbar #search-form')[0].submit();
     });
-    $('#searchbar #search-form').submit(function(e) {
+    $('#searchbar #search-form').on('submit', function(e) {
       $.GollumPlaceholder.clearAll();
-      $(this).unbind('submit');
-      $(this).submit();
+      $(this).off('submit');
+      $(this).trigger('submit');
     });
   }
 
   if ($('#gollum-revert-form').length &&
       $('.gollum-revert-button').length ) {
-    $('a.gollum-revert-button').click(function(e) {
+    $('a.gollum-revert-button').on('click', function(e) {
       e.preventDefault();
-      $('#gollum-revert-form').submit();
+      $('#gollum-revert-form').trigger('submit');
     });
   }
 
@@ -543,7 +543,7 @@ $(document).ready(function() {
   }
 
   if( $('.tabnav-tabs').length ){
-    $(".tabnav-tab").click( function(e) {
+    $(".tabnav-tab").on('click', function(e) {
       e.preventDefault();
       if( !$(this).hasClass('selected') ) {
         preview = $(this).attr('id') == 'preview';
@@ -556,7 +556,7 @@ $(document).ready(function() {
   };
 
   var previewHotkey = function () {
-    $('.tabnav-tab').not('.selected').click();
+    $('.tabnav-tab').not('.selected').trigger('click');
     return false;
   };
 
@@ -581,7 +581,7 @@ $(document).ready(function() {
   }
 
   if( $('#wiki-wrapper.edit').length ){
-    $("#gollum-editor-submit").click( function() { window.onbeforeunload = null; } );
+    $("#gollum-editor-submit").on('click', function() { window.onbeforeunload = null; } );
     $("#gollum-editor-body").one('change', function(){
       window.onbeforeunload = function(){ return "Leaving will discard all edits!" };
     });
@@ -591,10 +591,10 @@ $(document).ready(function() {
       commands: editorHotkeys // Ace's keybindings overrule mousetrap, so add some of gollum's keyboard shortcuts to the editor, as well.
     });
 
-    $("#gollum-editor-submit").click( function(e) {
+    $("#gollum-editor-submit").on('click', function(e) {
       e.preventDefault();
       // Prevent button from being clicked again
-      $(this).attr('disabled', true);
+      $(this).prop('disabled', true);
 
       var formData = new FormData($('#gollum-editor-form').get(0));
       var selected = basicSelectGetSelection($('#wiki_format'));
@@ -613,7 +613,7 @@ $(document).ready(function() {
         },
         error: function(data, textStatus, errorThrown) {
           if (data.status == 412) {
-            $('#gollum-editor-submit').attr('disabled', false)
+            $('#gollum-editor-submit').prop('disabled', false)
             alert('Someone else has modified this page while you were editing it. Please store your version on disk outside of the browser, reload this page and reapply your modifications.');
           } else {
             alert('Error updating page: ' + data.responseText);
@@ -722,7 +722,7 @@ $(document).ready(function() {
   }
 
   if( $("#last-edit").length ) {
-    $("#page-info-toggle").click ( function () {
+    $("#page-info-toggle").on('click', function () {
       $.ajax({
         url: routePath('last_commit_info'),
         data: {path: $("#page-info-toggle").data('pagepath')},
@@ -738,7 +738,7 @@ $(document).ready(function() {
   }
 
   if( $('#wiki-wrapper.create').length ){
-    $("#gollum-editor-submit").click( function() { window.onbeforeunload = null; } );
+    $("#gollum-editor-submit").on('click', function() { window.onbeforeunload = null; } );
     $("#gollum-editor-body").one('change', function(){
       window.onbeforeunload = function(){ return "Leaving will not create a new page!" };
     });
@@ -751,7 +751,7 @@ $(document).ready(function() {
       if ( !hiddenContext.length ) {
         $(this).toggle();
       } else {
-        $(this).click(function () {
+        $(this).on('click', function () {
           hiddenContext.toggle();
           $(this).toggle();
         });

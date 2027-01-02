@@ -5,6 +5,7 @@
     "clipboard": "^2.0.11",
     "date.js": "^0.3.3",
     "identicon.js": "^2.3.3",
+    "jquery": "4",
     "katex": "^0.19.4",
     "mermaid": "^13.0.0",
     "mousetrap": "^1.6.5"
